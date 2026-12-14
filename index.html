@@ -140,13 +140,6 @@
   .dot.on{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.4s infinite}
   @keyframes pulse{50%{opacity:.4}}
 
-  .rev-amount{font-size:34px;font-weight:800;color:var(--green)}
-  .rev-goal-line{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:12px 0 6px}
-  .rev-bar{height:12px;background:var(--panel2);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
-  .rev-bar>div{height:100%;background:linear-gradient(90deg,var(--green),var(--gold));transition:width .4s}
-  .rev-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-  .rev-inputs label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:5px}
-
   /* Goals */
   .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
   .panel-head h2{margin:0}
@@ -165,13 +158,32 @@
   .mini{background:transparent;border:1px solid var(--border);color:var(--text);padding:3px 9px;font-size:12px;border-radius:7px}
   .mini:hover{border-color:var(--accent)}
 
-  .task-add{display:grid;grid-template-columns:1fr auto auto auto;gap:9px;margin-bottom:16px}
-  @media(max-width:620px){.task-add{grid-template-columns:1fr}}
+  .task-add{display:grid;grid-template-columns:1fr auto auto;gap:9px;margin-bottom:9px}
+  .task-add2{display:grid;grid-template-columns:1.5fr 1.1fr 92px auto auto;gap:9px;margin-bottom:8px}
+  @media(max-width:860px){.task-add2{grid-template-columns:1fr 1fr}.task-add2 .btn{grid-column:1 / -1}}
+  @media(max-width:620px){.task-add,.task-add2{grid-template-columns:1fr}}
+  .tog{background:var(--panel2);border:1px solid var(--border);color:var(--muted);padding:10px 12px;font-size:13px;white-space:nowrap}
+  .tog:hover{border-color:var(--red)}
+  .tog.on{border-color:var(--red);color:#ff7b72;background:rgba(248,81,74,.12)}
+  .quest-hint{font-size:12px;color:var(--muted);margin-bottom:16px}
   .planned-tag{font-size:9px;color:var(--accent2);font-weight:700;margin-top:2px}
   .task{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;margin-bottom:9px;background:var(--panel2);flex-wrap:wrap}
   .task.done{opacity:.55}
   .task.done .ttext{text-decoration:line-through}
-  .ttext{flex:1;font-size:14px;min-width:140px}
+  .task.dread{border-left:3px solid rgba(248,81,74,.6)}
+  .tmain{flex:1;min-width:180px}
+  .ttext{font-size:14px}
+  .tline{font-size:12px;color:var(--muted);margin-top:3px;cursor:pointer}
+  .tline b{color:var(--gold);font-weight:600}
+  .tline.why b{color:var(--accent2)}
+  .tline.none{font-style:italic}
+  .tline.none:hover{color:var(--gold)}
+  .tsteps{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .tsteps .gbar{flex:1;min-width:90px;max-width:240px}
+  .tsteps b{color:var(--text);font-variant-numeric:tabular-nums}
+  .tact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .p-dread{background:rgba(248,81,74,.18);color:#ff7b72}
+  .p-sprint{background:rgba(255,206,77,.2);color:#ffce4d;font-variant-numeric:tabular-nums}
 
   /* Week scorecard */
   .sc-wrap{overflow-x:auto}
@@ -317,23 +329,14 @@
           <div class="stat"><div class="v" id="weekHours">0h 0m</div><div class="l">This Week</div></div>
           <div class="stat"><div class="v" id="monthHours">0h 0m</div><div class="l">This Month</div></div>
         </div>
+        <div class="sub" style="margin-top:8px;font-size:12px">Totals follow the checklist: each day counts its checked work blocks, or its clocked time if that is higher.</div>
         <div class="clock-btns">
           <button class="btn" id="clockBtn" onclick="toggleClock()">Clock In</button>
           <button class="btn-ghost" onclick="addManualTime()">+ Add time manually</button>
+          <button class="btn-ghost" onclick="resetClock()">↺ Reset</button>
         </div>
       </div>
 
-      <!-- REVENUE -->
-      <div class="panel">
-        <h2>💰 Revenue · <span id="revMonthLabel"></span></h2>
-        <div class="rev-amount" id="revAmount">$0</div>
-        <div class="rev-goal-line"><span>Goal progress</span><span id="revPct">0%</span></div>
-        <div class="rev-bar"><div id="revBar" style="width:0%"></div></div>
-        <div class="rev-inputs">
-          <div><label>Revenue this month</label><input type="number" id="revInput" placeholder="0" oninput="saveRevenue()"></div>
-          <div><label>Monthly goal</label><input type="number" id="goalInput" placeholder="0" oninput="saveRevenue()"></div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -359,7 +362,7 @@
   <div class="panel">
     <h2 id="taskPanelTitle">📋 Today's Quests</h2>
     <div class="task-add">
-      <input type="text" id="taskInput" placeholder="What needs doing?" onkeydown="if(event.key==='Enter')addTask()">
+      <input type="text" id="taskInput" placeholder="Mission: what needs doing?" onkeydown="if(event.key==='Enter')addTask()">
       <select id="taskDiff">
         <option value="easy">Easy · 10 XP</option>
         <option value="medium" selected>Medium · 25 XP</option>
@@ -367,8 +370,15 @@
         <option value="epic">Epic · 100 XP</option>
       </select>
       <select id="taskGoal" style="display:none"></select>
+    </div>
+    <div class="task-add2">
+      <input type="text" id="taskDoneWhen" placeholder="Done when... e.g. 3 driver files uploaded" onkeydown="if(event.key==='Enter')addTask()">
+      <input type="text" id="taskWhy" placeholder="Why it matters (optional)" onkeydown="if(event.key==='Enter')addTask()">
+      <input type="number" id="taskSteps" min="1" max="50" placeholder="Steps" title="Break it into steps. Each step pays XP as you go." onkeydown="if(event.key==='Enter')addTask()">
+      <button class="tog" id="taskDread" type="button" onclick="toggleDread()" title="Work you keep dodging pays double">😬 Avoiding it · 2x XP</button>
       <button class="btn" onclick="addTask()">Add Quest</button>
     </div>
+    <div class="quest-hint">Give every quest a finish line. Split big ones into steps so XP lands as you go. Mark the ones you keep dodging for double XP, then run a 25 or 45 minute sprint and beat the clock.</div>
     <div id="taskList"></div>
     <div class="sub" id="taskSummary" style="margin-top:12px"></div>
   </div>
@@ -435,6 +445,14 @@
             <li>Do active recovery before passive relaxing<span>The midday walk, cold shower, stretching, and reading are active recovery. Do those before the documentary and frozen fruit.</span></li>
             <li>Run a 20-minute Sunday review<span>Check which blocks hit flow and which dragged, then tighten next week's fill-ins before Monday starts.</span></li>
           </ol>
+          <h4>Boring work rules</h4>
+          <ol>
+            <li>Define done before you start<span>Every quest gets a finish line. "Work on paperwork" is not a mission. "3 driver files uploaded" is.</span></li>
+            <li>Make progress visible<span>Split anything big into steps. The bar moves and XP lands on every step, not only at the end.</span></li>
+            <li>Shrink the loop<span>Run a 25 or 45 minute sprint on one quest. Land a step or finish before the timer ends for a beat the clock bonus.</span></li>
+            <li>Pay the dodged work double<span>Mark the quests you keep avoiding. They pay 2x XP and count toward your weekly avoided target.</span></li>
+            <li>Tie it to the main quest<span>Tag a goal or write one line on why it matters. If you cannot say why, delete it or hand it off.</span></li>
+          </ol>
         </div>
         <div>
           <h4>Non-negotiable guardrails</h4>
@@ -483,7 +501,7 @@
       <div class="ms"><div class="v" id="mBlocks">0</div><div class="l">Blocks Done</div></div>
       <div class="ms"><div class="v" id="mPush">0h 0m</div><div class="l">Deep Push</div></div>
       <div class="ms"><div class="v" id="mDone">0</div><div class="l">Quests Done</div></div>
-      <div class="ms"><div class="v" id="mHours">0h 0m</div><div class="l">Clocked</div></div>
+      <div class="ms"><div class="v" id="mHours">0h 0m</div><div class="l">Hours</div></div>
     </div>
     <div style="margin:4px 0 16px"><button class="btn-ghost" onclick="planCurrentDay()">✎ Open this day (blocks and quests)</button></div>
     <h2 style="margin-bottom:10px">Blocks</h2>
@@ -505,6 +523,7 @@
       <div class="field"><label>Gym sessions</label><input type="number" id="tgGym"></div>
       <div class="field"><label>Learning hours</label><input type="number" step="0.5" id="tgLearn"></div>
       <div class="field"><label>Lights out by 1:30 (nights)</label><input type="number" id="tgSleep"></div>
+      <div class="field"><label>Avoided quests cleared</label><input type="number" id="tgDread"></div>
     </div>
     <button class="btn" onclick="saveTargets()">Save targets</button>
   </div>
@@ -555,11 +574,14 @@ const FLOW_BONUS = 10;       // push block marked "hit flow"
 const COUNT_BONUS = 30;      // all three anchors held: the day counts
 const FULL_BONUS = 50;       // every core block done
 const GOAL_XP = 150;         // a custom goal reached
+const DREAD_MULT = 2;        // a quest marked "avoiding it" pays double
+const SPRINT_BONUS = 5;      // a step or finish landed before the sprint timer ends
+const MAX_STEPS = 50;
 const ANCHORS = ['wake','p1','down'];
 const SCORE_TYPES = ['push','pull','flex','growth','training'];
 const WORK_TYPES = ['push','pull','flex'];
 const TYPE_LABEL = {anchor:'Anchor',push:'Push',pull:'Pull',reset:'Reset',recovery:'Recovery',fuel:'Fuel',training:'Training',growth:'Growth',flex:'Flex',sleep:'Sleep'};
-const WEEK_DEFAULTS = {push:45.5, counts:7, gym:7, learn:7, sleep:7};
+const WEEK_DEFAULTS = {push:45.5, counts:7, gym:7, learn:7, sleep:7, dread:5};
 
 /* Times are minutes from the start of the day. 1440 and up is after midnight, same flow day. */
 const HOME = [
@@ -627,7 +649,6 @@ function weekKeys(k){ const d=new Date(k+'T12:00:00'); const dow=(d.getDay()+6)%
 function peek(k){ return state.days[k]||null; }
 function day(k){ if(!state.days[k]) state.days[k]={seconds:0,tasks:[],updatedAt:0}; const d=state.days[k]; if(!d.tasks)d.tasks=[]; if(!d.blocks)d.blocks={}; if(!d.plan)d.plan={}; return d; }
 function touchDay(k){ day(k).updatedAt = Date.now(); }
-function touchMonth(mk){ monthObj(mk).updatedAt = Date.now(); }
 function touchGoals(){ state.goals.updatedAt = Date.now(); }
 function fmtHM(sec){ const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60); return h+'h '+m+'m'; }
 function fmtHMS(sec){ const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=Math.floor(sec%60); return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':'); }
@@ -653,8 +674,17 @@ function dayCounts(k){ return ANCHORS.every(id=>isDone(k,id)); }
 function fullDay(k){ return blocksFor(k).filter(b=>b.core).every(b=>isDone(k,b.id)); }
 function doneMin(k,types){ let s=0; for(const b of blocksFor(k)){ if(b.min&&types.includes(b.type)&&isDone(k,b.id)) s+=b.min; } return s; }
 function planMin(k,types){ let s=0; for(const b of blocksFor(k)){ if(b.min&&types.includes(b.type)&&(!b.optional||isDone(k,b.id))) s+=b.min; } return s; }
+/* Hours for a day: the work blocks checked off (push, pull, flex) or the clocked time, whichever is higher. */
+function blockSecs(k){ return doneMin(k,WORK_TYPES)*60; }
+function daySecs(k){ const d=peek(k); return Math.max((d&&d.seconds)||0, blockSecs(k)); }
 function blocksDone(k){ return blocksFor(k).filter(b=>isDone(k,b.id)).length; }
-function questXp(k){ const d=peek(k); if(!d||!d.tasks)return 0; return d.tasks.filter(t=>t.done).reduce((s,t)=>s+t.xp,0); }
+/* A quest with steps pays out as the steps land. A quest without steps pays when it is checked off. Older quests have no extra fields and behave as before. */
+function taskSteps(t){ return t.steps>1 ? Math.min(MAX_STEPS,t.steps) : 0; }
+function taskStepsDone(t){ const n=taskSteps(t); return n ? Math.max(0,Math.min(n,t.stepsDone||0)) : 0; }
+function taskBonus(t){ const n=taskSteps(t); const cap = n ? taskStepsDone(t) : (t.done?1:0); return Math.min(t.beats||0,cap)*SPRINT_BONUS; }
+function taskXp(t){ const n=taskSteps(t); const base = n ? Math.round(t.xp*taskStepsDone(t)/n) : (t.done?t.xp:0); return base+taskBonus(t); }
+function sprintLeft(t){ return t.sprint ? t.sprint.at + t.sprint.min*60000 - Date.now() : 0; }
+function questXp(k){ const d=peek(k); if(!d||!d.tasks)return 0; return d.tasks.reduce((s,t)=>s+taskXp(t),0); }
 function blockXp(k){
   const d=peek(k); if(!d||!d.blocks) return 0; let s=0;
   for(const b of blocksFor(k)){ const st=d.blocks[b.id]; if(st&&st.done){ s+=b.xp; if(st.flow&&b.type==='push') s+=FLOW_BONUS; } }
@@ -846,6 +876,17 @@ function addManualTime(){
   const k=todayKey(); day(k).seconds += n*60; touchDay(k);
   save(); renderClock(); renderHeatmap(); toast('+'+n+' min added to today');
 }
+function resetClock(){
+  const v=prompt('Reset the time clock.\n\n1 = today only\n2 = this week\n3 = all clocked time, every day\n\nType 1, 2 or 3. XP, quests and blocks are not touched, and hours from checked work blocks stay.');
+  if(v===null) return; const c=v.trim();
+  if(!['1','2','3'].includes(c)){ toast('Type 1, 2 or 3'); return; }
+  const tk=todayKey(); const keys = c==='1' ? [tk] : c==='2' ? weekKeys(tk) : Object.keys(state.days);
+  let total=liveSeconds(); for(const k of keys){ const d=peek(k); if(d) total+=d.seconds||0; }
+  if(c!=='1' && !confirm('Clear '+fmtHM(total)+' of clocked time '+(c==='2'?'for this week':'across every day')+'? This cannot be undone.')) return;
+  state.clock.running=false; state.clock.startedAt=null;
+  for(const k of keys){ const d=peek(k); if(d&&d.seconds){ d.seconds=0; d.updatedAt=Date.now(); } }
+  save(); renderAll(); toast('Time clock reset · '+fmtHM(total)+' cleared');
+}
 function renderClock(){
   const k = todayKey();
   const base = (peek(k)&&peek(k).seconds)||0, live = liveSeconds();
@@ -857,24 +898,26 @@ function renderClock(){
   const btn = $('clockBtn');
   btn.textContent = state.clock.running ? 'Clock Out' : 'Clock In';
   btn.style.background = state.clock.running ? 'var(--red)' : 'var(--accent)';
-  const now = flowNow();
   const wk = new Set(weekKeys(k)); const mk = k.slice(0,7);
   let week=0, month=0;
   for(const dk in state.days){
-    const s=state.days[dk].seconds||0;
+    if(dk===k) continue;
+    const s=daySecs(dk);
     if(wk.has(dk)) week += s;
     if(dk.slice(0,7)===mk) month += s;
   }
-  week+=live; month+=live;
+  const todaySecs = Math.max(base+live, blockSecs(k));   // today: the running clock or today's checked work blocks
+  week+=todaySecs; month+=todaySecs;
   $('weekHours').textContent = fmtHM(week);
   $('monthHours').textContent = fmtHM(month);
 }
 
 /* ============ GOALS ============ */
 function weekStats(k){
-  let push=0,learn=0,gym=0,counts=0,sleep=0;
-  for(const d of weekKeys(k)){ push+=doneMin(d,['push']); learn+=doneMin(d,['growth']); if(isDone(d,'gym'))gym++; if(dayCounts(d))counts++; if(isDone(d,'sleep'))sleep++; }
-  return {push:push/60, learn:learn/60, gym, counts, sleep};
+  let push=0,learn=0,gym=0,counts=0,sleep=0,dread=0;
+  for(const d of weekKeys(k)){ push+=doneMin(d,['push']); learn+=doneMin(d,['growth']); if(isDone(d,'gym'))gym++; if(dayCounts(d))counts++; if(isDone(d,'sleep'))sleep++;
+    const pd=peek(d); if(pd&&pd.tasks) dread+=pd.tasks.filter(t=>t.dread&&t.done).length; }
+  return {push:push/60, learn:learn/60, gym, counts, sleep, dread};
 }
 function goalCard(name, cur, target, unit, foot, hit, tools){
   const pct = target>0 ? Math.min(100,cur/target*100) : 0;
@@ -893,7 +936,8 @@ function renderGoals(){
     goalCard('Days that count', ws.counts, w.counts, 'days', left(ws.counts,w.counts,'days'), ws.counts>=w.counts) +
     goalCard('Gym sessions', ws.gym, w.gym, 'sessions', left(ws.gym,w.gym,'sessions'), ws.gym>=w.gym) +
     goalCard('Learning hours', ws.learn, w.learn, 'h', left(ws.learn,w.learn,'h'), ws.learn>=w.learn) +
-    goalCard('Lights out by 1:30', ws.sleep, w.sleep, 'nights', left(ws.sleep,w.sleep,'nights'), ws.sleep>=w.sleep);
+    goalCard('Lights out by 1:30', ws.sleep, w.sleep, 'nights', left(ws.sleep,w.sleep,'nights'), ws.sleep>=w.sleep) +
+    goalCard('Avoided quests cleared', ws.dread, w.dread, 'quests', left(ws.dread,w.dread,'quests'), ws.dread>=w.dread);
   const items=state.goals.items;
   const qcount={}; for(const dk in state.days){ for(const t of (state.days[dk].tasks||[])){ if(t.goal&&t.done) qcount[t.goal]=(qcount[t.goal]||0)+1; } }
   $('customGoals').innerHTML = items.length===0
@@ -929,29 +973,99 @@ function delGoal(id){
   if(!confirm('Delete the goal "'+g.name+'"?')) return;
   state.goals.items=state.goals.items.filter(x=>x.id!==id); touchGoals(); save(); renderAll();
 }
-function openTargets(){ const w=state.goals.weekly; $('tgPush').value=w.push; $('tgCounts').value=w.counts; $('tgGym').value=w.gym; $('tgLearn').value=w.learn; $('tgSleep').value=w.sleep; $('targetsOverlay').classList.add('show'); }
+function openTargets(){ const w=state.goals.weekly; $('tgPush').value=w.push; $('tgCounts').value=w.counts; $('tgGym').value=w.gym; $('tgLearn').value=w.learn; $('tgSleep').value=w.sleep; $('tgDread').value=w.dread; $('targetsOverlay').classList.add('show'); }
 function closeTargets(){ $('targetsOverlay').classList.remove('show'); }
 function saveTargets(){
   const w=state.goals.weekly; const rd=(id,def,max)=>{ const n=parseFloat($(id).value); return isNaN(n)||n<=0 ? def : Math.min(max,n); };
-  w.push=rd('tgPush',WEEK_DEFAULTS.push,168); w.counts=rd('tgCounts',7,7); w.gym=rd('tgGym',7,14); w.learn=rd('tgLearn',7,168); w.sleep=rd('tgSleep',7,7);
+  w.push=rd('tgPush',WEEK_DEFAULTS.push,168); w.counts=rd('tgCounts',7,7); w.gym=rd('tgGym',7,14); w.learn=rd('tgLearn',7,168); w.sleep=rd('tgSleep',7,7); w.dread=rd('tgDread',WEEK_DEFAULTS.dread,99);
   touchGoals(); save(); closeTargets(); renderGoals(); toast('Weekly targets saved');
 }
 
 /* ============ QUESTS ============ */
+let dreadOn = false;        // the "avoiding it" toggle on the add form
+function toggleDread(){ dreadOn=!dreadOn; $('taskDread').classList.toggle('on', dreadOn); }
+function findTask(id){ return day(taskDay).tasks.find(x=>x.id===id)||null; }
 function addTask(){
   const inp = $('taskInput'); const text = inp.value.trim();
   if(!text) return;
   const diff = $('taskDiff').value; const k = taskDay; const goal=$('taskGoal').value;
-  const t={id:Date.now()+''+Math.floor(Math.random()*999), text, difficulty:diff, xp:XP[diff], done:false};
+  const doneWhen=$('taskDoneWhen').value.trim(); const why=$('taskWhy').value.trim();
+  const steps=Math.min(MAX_STEPS, parseInt($('taskSteps').value,10)||0);
+  const t={id:Date.now()+''+Math.floor(Math.random()*999), text, difficulty:diff, xp:XP[diff]*(dreadOn?DREAD_MULT:1), done:false};
   if(goal) t.goal=goal;
+  if(doneWhen) t.doneWhen=doneWhen;
+  if(why) t.why=why;
+  if(steps>1){ t.steps=steps; t.stepsDone=0; }
+  if(dreadOn) t.dread=true;
   day(k).tasks.push(t);
-  touchDay(k); inp.value='';
+  touchDay(k); inp.value=''; $('taskDoneWhen').value=''; $('taskWhy').value=''; $('taskSteps').value='';
+  if(dreadOn) toggleDread();
   save(); renderTasks(); renderHeatmap();
+  if(!doneWhen) toast('Quest added. Tap "set a finish line" so you know when it is done');
+}
+/* Lands a sprint if one is running on this quest. Returns true when the clock was beaten. */
+function landSprint(t){
+  const live = t.sprint && sprintLeft(t)>0;
+  delete t.sprint;
+  if(live) t.beats=(t.beats||0)+1;
+  return !!live;
 }
 function toggleTask(id){
-  const k = taskDay; const t = day(k).tasks.find(x=>x.id===id); if(!t) return;
-  t.done = !t.done; if(t.done){ t.completedAt = Date.now(); celebrate(t.xp); }
+  const k = taskDay; const t = findTask(id); if(!t) return;
+  const was=taskXp(t), n=taskSteps(t);
+  if(!t.done){
+    const beat=landSprint(t);
+    t.done=true; t.completedAt=Date.now(); if(n) t.stepsDone=n;
+    celebrate(taskXp(t)-was, t, beat);
+  }else{
+    t.done=false; delete t.completedAt; if(n) t.stepsDone=n-1;
+  }
   touchDay(k); save(); renderAll();
+}
+function stepTask(id, delta){
+  const k = taskDay; const t = findTask(id); if(!t) return;
+  const n=taskSteps(t); if(!n) return;
+  const was=taskXp(t);
+  if(delta<0){
+    t.stepsDone=Math.max(0,taskStepsDone(t)-1); t.done=false; delete t.completedAt;
+  }else{
+    if(t.done) return;
+    const beat=landSprint(t);
+    t.stepsDone=taskStepsDone(t)+1;
+    if(t.stepsDone>=n){ t.done=true; t.completedAt=Date.now(); celebrate(taskXp(t)-was, t, beat); }
+    else toast('✔ Step '+t.stepsDone+' of '+n+' · +'+(taskXp(t)-was)+' XP'+(beat?' · beat the clock':''));
+  }
+  touchDay(k); save(); renderAll();
+}
+function startSprint(id, min){
+  const k = taskDay; const t = findTask(id); if(!t||t.done) return;
+  for(const x of day(k).tasks) delete x.sprint;     // one sprint at a time
+  t.sprint={at:Date.now(), min};
+  touchDay(k); save(); renderTasks();
+  toast('⏱ '+min+' minute sprint. '+(t.doneWhen?'Finish line: '+t.doneWhen:'One quest, nothing else'));
+}
+function cancelSprint(id){
+  const k = taskDay; const t = findTask(id); if(!t||!t.sprint) return;
+  delete t.sprint; touchDay(k); save(); renderTasks();
+}
+function fmtLeft(ms){ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function tickSprints(){
+  const d=peek(taskDay); if(!d||!d.tasks) return;
+  let expired=false;
+  for(const t of d.tasks){
+    if(!t.sprint) continue;
+    const left=sprintLeft(t);
+    if(left<=0){ delete t.sprint; expired=true; continue; }
+    const el=$('sp-'+t.id); if(el) el.textContent='⏱ '+fmtLeft(left);
+  }
+  if(expired){ touchDay(taskDay); save(); renderTasks(); toast('⏱ Time. Land the step or run another sprint'); }
+}
+function editTaskField(id, field){
+  const k = taskDay; const t = findTask(id); if(!t) return;
+  const q = field==='doneWhen' ? 'What does done look like for "'+t.text+'"?\nMake it something you can check off, e.g. 3 driver files uploaded.' : 'Why does "'+t.text+'" matter? One line.';
+  const v=prompt(q, t[field]||''); if(v===null) return;
+  const s=v.trim(); if(s) t[field]=s; else delete t[field];
+  touchDay(k); save(); renderTasks();
 }
 function delTask(id){
   const k = taskDay; const d=day(k); d.tasks = d.tasks.filter(x=>x.id!==id); touchDay(k);
@@ -962,24 +1076,44 @@ function renderTasks(){
   const d = peek(k)||{tasks:[]}; const tasks=d.tasks||[]; const list = $('taskList');
   $('taskPanelTitle').textContent = isToday ? "📋 Today's Quests" : '📋 Quests · '+niceDay(k);
   if(tasks.length===0){
-    list.innerHTML = '<div class="empty">'+(isToday?'No quests yet. Add the one-off tasks that sit inside your blocks.':'Nothing planned for this day yet. Add a quest above.')+'</div>';
+    list.innerHTML = '<div class="empty">'+(isToday?'No quests yet. Add the one-off tasks that sit inside your blocks, each with a finish line.':'Nothing planned for this day yet. Add a quest above.')+'</div>';
     $('taskSummary').textContent='';
     return;
   }
   const gname={}; for(const g of state.goals.items) gname[g.id]=g.name;
-  list.innerHTML = tasks.map(t=>`
-    <div class="task ${t.done?'done':''}">
+  list.innerHTML = tasks.map(t=>{
+    const n=taskSteps(t), sd=taskStepsDone(t), earned=taskXp(t), bonus=taskBonus(t);
+    const live = !t.done && t.sprint && sprintLeft(t)>0;
+    const finish = t.doneWhen
+      ? `<div class="tline" onclick="editTaskField('${t.id}','doneWhen')" title="Tap to edit">🏁 <b>Done when:</b> ${esc(t.doneWhen)}</div>`
+      : (t.done ? '' : `<div class="tline none" onclick="editTaskField('${t.id}','doneWhen')">＋ set a finish line</div>`);
+    const why = t.why ? `<div class="tline why" onclick="editTaskField('${t.id}','why')" title="Tap to edit">↳ <b>Why:</b> ${esc(t.why)}</div>` : '';
+    const steps = n ? `<div class="tsteps"><div class="gbar"><div style="width:${sd/n*100}%"></div></div><b>${sd}/${n}</b>
+        ${t.done?'':`<button class="mini" onclick="stepTask('${t.id}',1)">+1 step</button>`}
+        ${sd>0?`<button class="mini" onclick="stepTask('${t.id}',-1)" title="Undo a step">−</button>`:''}</div>` : '';
+    const sprint = t.done ? '' : (live
+      ? `<span class="pill p-sprint" id="sp-${t.id}">⏱ ${fmtLeft(sprintLeft(t))}</span><button class="mini" onclick="cancelSprint('${t.id}')" title="Cancel sprint">✕</button>`
+      : `<button class="mini" onclick="startSprint('${t.id}',25)" title="Start a 25 minute sprint">▶ 25</button><button class="mini" onclick="startSprint('${t.id}',45)" title="Start a 45 minute sprint">▶ 45</button>`);
+    const xp = n&&!t.done ? `+${earned}/${t.xp}` : `+${t.done?earned:t.xp}`;
+    return `
+    <div class="task ${t.done?'done':''} ${t.dread?'dread':''}">
       <button class="check ${t.done?'on':''}" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</button>
-      <span class="ttext">${esc(t.text)}</span>
-      ${t.goal&&gname[t.goal]?`<span class="pill p-goal">→ ${esc(gname[t.goal])}</span>`:''}
-      <span class="pill p-${t.difficulty}">${t.difficulty}</span>
-      <span class="xptag">+${t.xp}</span>
-      <button class="btn-danger" style="padding:4px 8px" onclick="delTask('${t.id}')">✕</button>
-    </div>`).join('');
+      <div class="tmain"><div class="ttext">${esc(t.text)}</div>${finish}${why}${steps}</div>
+      <div class="tact">
+        ${sprint}
+        ${t.goal&&gname[t.goal]?`<span class="pill p-goal">→ ${esc(gname[t.goal])}</span>`:''}
+        ${t.dread?'<span class="pill p-dread">😬 2x</span>':''}
+        <span class="pill p-${t.difficulty}">${t.difficulty}</span>
+        <span class="xptag" title="${bonus?'Includes +'+bonus+' beat the clock bonus':''}">${xp}${bonus?' ⚡':''}</span>
+        <button class="btn-danger" style="padding:4px 8px" onclick="delTask('${t.id}')">✕</button>
+      </div>
+    </div>`; }).join('');
   const done = tasks.filter(t=>t.done).length;
-  $('taskSummary').textContent = isToday
+  const vague = tasks.filter(t=>!t.done&&!t.doneWhen).length;
+  $('taskSummary').textContent = (isToday
     ? `${done}/${tasks.length} quests complete · ${questXp(k)} XP from quests today`
-    : `${tasks.length} quest${tasks.length!==1?'s':''} planned · ${done} done`;
+    : `${tasks.length} quest${tasks.length!==1?'s':''} planned · ${done} done`)
+    + (vague ? ` · ${vague} with no finish line` : '');
 }
 
 /* ============ LEVEL ============ */
@@ -1001,27 +1135,6 @@ function renderLevel(){
   $('chips').innerHTML = `<span class="chip ${s>0?'hot':''}">🔥 <b>${s}</b> day streak</span><span class="chip">Best <b>${best}</b></span><span class="chip">Today <b>${dayXp(tk)}</b> XP</span>`;
   if(lastLevel!==null && info.lvl>lastLevel){ const l=info.lvl, r=info.rank; setTimeout(()=>toast('⬆ Level '+l+' · '+r), 2300); }
   lastLevel=info.lvl;
-}
-
-/* ============ REVENUE ============ */
-function curRevMonth(){ return mkey(viewYear, viewMonth); }
-function monthObj(mk){ if(!state.months[mk]) state.months[mk]={revenue:0,goal:0,updatedAt:0}; return state.months[mk]; }
-function saveRevenue(){
-  const mk = curRevMonth(); const m = monthObj(mk);
-  m.revenue = parseFloat($('revInput').value)||0;
-  m.goal = parseFloat($('goalInput').value)||0;
-  touchMonth(mk); save(); renderRevenue();
-}
-function renderRevenue(){
-  const mk = curRevMonth(); const m = state.months[mk]||{revenue:0,goal:0};
-  $('revMonthLabel').textContent = new Date(viewYear, viewMonth, 1).toLocaleString('default',{month:'long',year:'numeric'});
-  $('revAmount').textContent = '$'+m.revenue.toLocaleString();
-  const pct = m.goal>0 ? Math.min(100, m.revenue/m.goal*100) : 0;
-  $('revBar').style.width = pct+'%';
-  $('revPct').textContent = m.goal>0 ? Math.round(pct)+'% of $'+m.goal.toLocaleString() : 'no goal set';
-  const ri=$('revInput'), gi=$('goalInput');
-  if(document.activeElement!==ri) ri.value = m.revenue||'';
-  if(document.activeElement!==gi) gi.value = m.goal||'';
 }
 
 /* ============ WEEK SCORECARD ============ */
@@ -1054,8 +1167,8 @@ function renderWeek(){
 
 /* ============ HEATMAP ============ */
 function heatLevel(xp){ if(xp<=0)return 0; if(xp<=60)return 1; if(xp<=140)return 2; if(xp<=230)return 3; if(xp<=320)return 4; return 5; }
-function navMonth(delta){ viewMonth+=delta; if(viewMonth<0){viewMonth=11;viewYear--;} if(viewMonth>11){viewMonth=0;viewYear++;} renderHeatmap(); renderRevenue(); }
-function goToday(){ const n=flowNow(); viewYear=n.getFullYear(); viewMonth=n.getMonth(); renderHeatmap(); renderRevenue(); }
+function navMonth(delta){ viewMonth+=delta; if(viewMonth<0){viewMonth=11;viewYear--;} if(viewMonth>11){viewMonth=0;viewYear++;} renderHeatmap(); }
+function goToday(){ const n=flowNow(); viewYear=n.getFullYear(); viewMonth=n.getMonth(); renderHeatmap(); }
 function renderHeatmap(){
   $('calLabel').textContent = new Date(viewYear,viewMonth,1).toLocaleString('default',{month:'long',year:'numeric'});
   const dow=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -1069,7 +1182,7 @@ function renderHeatmap(){
   for(let d=1; d<=daysIn; d++){
     const k = mkey(viewYear,viewMonth)+'-'+String(d).padStart(2,'0');
     const dd=state.days[k];
-    const xp = dayXp(k); const sec = dd?(dd.seconds||0):0;
+    const xp = dayXp(k); const sec = daySecs(k);
     const planned = dd&&dd.tasks?dd.tasks.filter(t=>!t.done).length:0;
     const lv = heatLevel(xp); const dark = lv>=4; const todayCls = k===tk?'today':'';
     const meta = (xp>0||sec>0) ? `${xp>0?xp+' XP':''}${xp>0&&sec>0?'<br>':''}${sec>0?fmtHM(sec):''}` : '';
@@ -1085,7 +1198,7 @@ function openDay(k){
   modalKey = k;
   const d = state.days[k]; const dt = new Date(k+'T00:00:00');
   $('modalDate').textContent = dt.toLocaleDateString('default',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(dayCounts(k)?' 🔥':'');
-  $('mHours').textContent = fmtHM(d?(d.seconds||0):0);
+  $('mHours').textContent = fmtHM(daySecs(k));
   $('mXp').textContent = dayXp(k);
   $('mBlocks').textContent = blocksDone(k);
   $('mPush').textContent = fmtDur(doneMin(k,['push']));
@@ -1096,7 +1209,7 @@ function openDay(k){
   $('modalBlocks').innerHTML = blocksDone(k)===0 && Object.keys(plan).length===0 ? '<div class="empty">No blocks logged this day.</div>'
     : bl.map(b=>{ const st=bState(k,b.id)||{}; return `<div class="day-task"><span style="color:${st.done?'var(--green)':'var(--muted)'}">${st.done?(st.flow?'🌊':'✓'):'○'}</span><span style="flex:1;${st.done?'':'opacity:.6'}">${b.name}${plan[b.id]?'<span class="sub"> · '+esc(plan[b.id])+'</span>':''}</span><span class="xptag" style="color:${st.done?'var(--gold)':'var(--muted)'}">+${b.xp}</span></div>`; }).join('');
   $('modalTasks').innerHTML = tasks.length===0 ? '<div class="empty">No quests logged this day.</div>'
-    : tasks.map(t=>`<div class="day-task"><span style="color:${t.done?'var(--green)':'var(--muted)'}">${t.done?'✓':'○'}</span><span style="flex:1;${t.done?'':'opacity:.6'}">${esc(t.text)}</span><span class="pill p-${t.difficulty}">${t.difficulty}</span><span class="xptag" style="color:${t.done?'var(--gold)':'var(--muted)'}">+${t.xp}</span></div>`).join('');
+    : tasks.map(t=>`<div class="day-task"><span style="color:${t.done?'var(--green)':'var(--muted)'}">${t.done?'✓':'○'}</span><span style="flex:1;${t.done?'':'opacity:.6'}">${esc(t.text)}${taskSteps(t)?'<span class="sub"> · '+taskStepsDone(t)+'/'+taskSteps(t)+' steps</span>':''}${t.doneWhen?'<span class="sub"> · 🏁 '+esc(t.doneWhen)+'</span>':''}</span>${t.dread?'<span class="pill p-dread">2x</span>':''}<span class="pill p-${t.difficulty}">${t.difficulty}</span><span class="xptag" style="color:${taskXp(t)>0?'var(--gold)':'var(--muted)'}">+${t.done||taskXp(t)>0?taskXp(t):t.xp}</span></div>`).join('');
   $('overlay').classList.add('show');
 }
 function closeModal(){ $('overlay').classList.remove('show'); }
@@ -1202,14 +1315,14 @@ function resetAll(){
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastT=null;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2400); }
-function celebrate(xp){ toast('⭐ +'+xp+' XP · quest done'); }
+function celebrate(xp, t, beat){ toast('⭐ +'+xp+' XP · '+(t&&t.dread?'avoided quest cleared, double XP':'quest done')+(beat?' · beat the clock':'')); }
 
 /* ============ RENDER + INIT ============ */
 function setTodayLabel(){
   const n=flowNow();
   $('todayLabel').textContent = n.toLocaleDateString('default',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 }
-function renderAll(){ renderNow(); renderSchedule(); renderScore(); renderClock(); renderGoals(); renderTasks(); renderLevel(); renderRevenue(); renderWeek(); renderHeatmap(); }
+function renderAll(){ renderNow(); renderSchedule(); renderScore(); renderClock(); renderGoals(); renderTasks(); renderLevel(); renderWeek(); renderHeatmap(); }
 function minuteTick(){
   const tk=todayKey();
   if(tk!==lastToday){            // the 4 AM rollover happened while the page was open
@@ -1226,7 +1339,7 @@ async function init(){
   renderAll();
   if(sync&&sync.token&&sync.gistId){ setSyncUI('Syncing...', true); await pull(); renderAll(); setSyncUI('Synced', true); }
   else setSyncUI('Not synced', false);
-  tick = setInterval(()=>{ if(state.clock.running) renderClock(); }, 1000);
+  tick = setInterval(()=>{ if(state.clock.running) renderClock(); tickSprints(); }, 1000);
   setInterval(minuteTick, 30000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) minuteTick(); });
   // periodic pull so other devices' changes show up
