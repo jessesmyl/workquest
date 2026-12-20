@@ -78,6 +78,7 @@
   .sched-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .daybar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:14px}
   .daybar input{max-width:165px;padding:7px 10px}
+  .daybar .movedate{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
   .seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
   .seg button{background:var(--panel2);color:var(--muted);padding:7px 12px;font-size:13px;border-radius:0}
   .seg button.on{background:var(--accent);color:#fff}
@@ -361,6 +362,14 @@
   <!-- QUESTS -->
   <div class="panel">
     <h2 id="taskPanelTitle">📋 Today's Quests</h2>
+    <div class="daybar" id="daybarHome">
+      <button class="btn-ghost" onclick="shiftDay(-1)" title="Previous day">‹</button>
+      <input type="date" id="questDate" onchange="onQuestDateChange()" title="Pick which day these quests are for">
+      <button class="btn-ghost" onclick="shiftDay(1)" title="Next day">›</button>
+      <button class="btn-ghost" onclick="taskDayToday()">Today</button>
+      <span class="sub" id="questDayNote"></span>
+      <input type="date" id="moveDate" class="movedate" tabindex="-1" aria-hidden="true" onchange="onMoveDate()">
+    </div>
     <div class="task-add">
       <input type="text" id="taskInput" placeholder="Mission: what needs doing?" onkeydown="if(event.key==='Enter')addTask()">
       <select id="taskDiff">
@@ -786,6 +795,7 @@ function renderNow(){
 
 /* ============ SCHEDULE ============ */
 function onTaskDateChange(){ const v=$('taskDate').value; if(v){ taskDay=v; renderAll(); } }
+function onQuestDateChange(){ const v=$('questDate').value; if(v){ taskDay=v; $('taskDate').value=v; renderAll(); } }
 function taskDayToday(){ taskDay=todayKey(); $('taskDate').value=taskDay; renderAll(); }
 function shiftDay(n){ taskDay=addDays(taskDay,n); $('taskDate').value=taskDay; renderAll(); }
 function planCurrentDay(){
@@ -1071,10 +1081,33 @@ function delTask(id){
   const k = taskDay; const d=day(k); d.tasks = d.tasks.filter(x=>x.id!==id); touchDay(k);
   save(); renderAll();
 }
+/* Move one quest to another day. The shared date box sits under the button so the calendar opens beside it. */
+let moveId=null;
+function pickMove(id, btn){
+  moveId=id; const inp=$('moveDate'); inp.value=taskDay;
+  if(btn&&btn.parentNode){ btn.parentNode.style.position='relative'; btn.parentNode.appendChild(inp); }
+  try{ inp.showPicker(); }
+  catch(e){ const v=prompt('Move this quest to which day? (YYYY-MM-DD)', taskDay); if(v!==null) moveTask(id, v.trim()); }
+}
+function onMoveDate(){ const v=$('moveDate').value; if(moveId&&v) moveTask(moveId, v); }
+function moveTask(id, to){
+  const from=taskDay; moveId=null;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(to)||isNaN(new Date(to+'T12:00:00'))){ toast('That is not a date. Use YYYY-MM-DD'); return; }
+  if(to===from) return;
+  const d=day(from); const t=d.tasks.find(x=>x.id===id); if(!t) return;
+  $('daybarHome').appendChild($('moveDate'));       // keep the shared date box out of the list before it re-renders
+  d.tasks=d.tasks.filter(x=>x.id!==id); delete t.sprint;
+  day(to).tasks.push(t); touchDay(from); touchDay(to);
+  save(); renderAll();
+  toast('Moved to '+(to===todayKey()?'today':niceDay(to)));
+}
 function renderTasks(){
   const k = taskDay, isToday = k===todayKey();
   const d = peek(k)||{tasks:[]}; const tasks=d.tasks||[]; const list = $('taskList');
   $('taskPanelTitle').textContent = isToday ? "📋 Today's Quests" : '📋 Quests · '+niceDay(k);
+  const qd=$('questDate'); if(document.activeElement!==qd) qd.value=k;
+  const mv=$('moveDate'); if(mv&&mv.parentNode!==$('daybarHome')) $('daybarHome').appendChild(mv);
+  $('questDayNote').textContent = isToday ? '' : (k<todayKey()?'Past day':'Planning ahead')+' · new quests land on '+niceDay(k);
   if(tasks.length===0){
     list.innerHTML = '<div class="empty">'+(isToday?'No quests yet. Add the one-off tasks that sit inside your blocks, each with a finish line.':'Nothing planned for this day yet. Add a quest above.')+'</div>';
     $('taskSummary').textContent='';
@@ -1105,6 +1138,7 @@ function renderTasks(){
         ${t.dread?'<span class="pill p-dread">😬 2x</span>':''}
         <span class="pill p-${t.difficulty}">${t.difficulty}</span>
         <span class="xptag" title="${bonus?'Includes +'+bonus+' beat the clock bonus':''}">${xp}${bonus?' ⚡':''}</span>
+        <button class="mini" onclick="pickMove('${t.id}',this)" title="Move this quest to another day">📅</button>
         <button class="btn-danger" style="padding:4px 8px" onclick="delTask('${t.id}')">✕</button>
       </div>
     </div>`; }).join('');
